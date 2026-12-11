@@ -207,6 +207,10 @@ def asymptotic_scaling_benchmark() -> dict:
         # Fit high-x asymptotic slope (x >= 3.0) in log-log space
         mask = x_grid >= 3.0
         slope, intercept = np.polyfit(np.log(x_grid[mask]), np.log(np.array(f_vals)[mask]), 1)
+        # Local log-log slope inside the in-vivo operating band x = 0.8-2.5 (dense grid; n*omega0*tau = 2*pi*n*x)
+        xb = np.geomspace(0.8, 2.5, 15)
+        fb = [fim_metrics(float(xx * T_BEAT), 1.0, "standardized", q=q)["F_tautau"] for xx in xb]
+        band_slope = float(np.polyfit(np.log(xb), np.log(fb), 1)[0])
         # Also verify unknown-phase rank on single_sinusoid vs half_sine at x = 1.5
         rcr_fixed = rcr_fim_rank(1.2, 1.0, 0.12, q, free_phase=False)
         rcr_free = rcr_fim_rank(1.2, 1.0, 0.12, q, free_phase=True)
@@ -215,6 +219,7 @@ def asymptotic_scaling_benchmark() -> dict:
             "s_ratio_std": s_ratios_std,
             "s_ratio_cal": s_ratios_cal,
             "high_x_loglog_slope": round(float(slope), 4),
+            "invivo_band_x0p8_2p5_loglog_slope": round(band_slope, 4),
             "high_x_prefactor": round(float(np.exp(intercept)), 4),
             "F_at_x0p25": round(float(fim_metrics(0.25 * T_BEAT, 1.0, "standardized", q=q)["F_tautau"]), 4),
             "F_at_x3p50": round(float(fim_metrics(3.50 * T_BEAT, 1.0, "standardized", q=q)["F_tautau"]), 4),
@@ -226,31 +231,31 @@ def asymptotic_scaling_benchmark() -> dict:
     return out
 
 
-# Unconstrained BFGS; ln R and ln C are clipped to [-4, 4] inside the objective (not a bound-constrained method).
-# No accepted solution approaches the clipping range (see scripts/phase_projection_and_rank.py).
+# Bound-constrained quasi-Newton (L-BFGS-B) on ln R and ln C in [-4, 4]; the objective is not clipped, so the
+# gradient is continuous inside the box. Solutions touching a bound are counted in run_inverse_trajectories.
+LN_BOUND = 4.0
+
+
 def _run_bfgs_single(y_target: np.ndarray, lr0: float, lc0: float, mode: str) -> tuple[float, float, float, bool, list[tuple[float, float]]]:
     hist = [(float(lr0), float(lc0))]
 
     def loss_fn(theta):
-        R_val = float(np.exp(np.clip(theta[0], -4.0, 4.0)))
-        C_val = float(np.exp(np.clip(theta[1], -4.0, 4.0)))
-        y_pred = observe(windkessel_2el(R_val, C_val), mode)
+        y_pred = observe(windkessel_2el(float(np.exp(theta[0])), float(np.exp(theta[1]))), mode)
         return float(np.mean((y_pred - y_target) ** 2))
 
     def cb(xk):
-        hist.append((float(np.clip(xk[0], -4.0, 4.0)), float(np.clip(xk[1], -4.0, 4.0))))
+        hist.append((float(xk[0]), float(xk[1])))
 
     res = minimize(
         loss_fn,
         x0=np.array([lr0, lc0]),
-        method="BFGS",
+        method="L-BFGS-B",
+        bounds=[(-LN_BOUND, LN_BOUND)] * 2,
         callback=cb,
-        options={"gtol": 1e-6, "maxiter": 120},
+        options={"gtol": 1e-6, "ftol": 1e-15, "maxiter": 120},
     )
-    lr_hat = float(np.clip(res.x[0], -4.0, 4.0))
-    lc_hat = float(np.clip(res.x[1], -4.0, 4.0))
-    R_hat = float(np.exp(lr_hat))
-    C_hat = float(np.exp(lc_hat))
+    R_hat = float(np.exp(res.x[0]))
+    C_hat = float(np.exp(res.x[1]))
     return R_hat, C_hat, R_hat * C_hat, bool(res.success), hist
 
 
@@ -320,6 +325,9 @@ def run_inverse_trajectories(
             "noise_stage": noise_stage,
             "n_runs": len(final_tau),
             "n_converged": int(sum(converged)),
+            "n_at_bound": int(sum(max(abs(np.log(r)), abs(np.log(c))) >= LN_BOUND - 1e-6
+                                  for r, c in zip(final_R, final_C))),
+            "max_abs_ln_param": float(max(max(abs(np.log(r)), abs(np.log(c))) for r, c in zip(final_R, final_C))),
             "median_tau_hat": float(np.median(final_tau)),
             "iqr_tau_hat": [float(np.percentile(final_tau, 25)), float(np.percentile(final_tau, 75))],
             "median_rel_err_tau": float(np.median(rel_err_tau)),
@@ -697,7 +705,7 @@ def main() -> None:
     strip_keys = {"trajectories", "fixed_target"}
     summary = {
         "provenance": {
-            "synthetic_ode": "Direct exact periodic 2-element/3-element Windkessel solver + scipy BFGS in (ln R, ln C)",
+            "synthetic_ode": "Direct exact periodic 2-element/3-element Windkessel solver + scipy L-BFGS-B in (ln R, ln C), bounds [-4, 4]",
             "fig1c_empirical_sources": [
                 "archived aggregate output: physiology_tau_s42-7-13-3-5_bin60.txt (values embedded in this script)",
                 "archived aggregate output: gate0_tau_reference.txt (values embedded in this script)",

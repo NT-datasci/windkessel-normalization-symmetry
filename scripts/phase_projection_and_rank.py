@@ -13,7 +13,7 @@
    amplitude-ratio and shift-invariant phase observables (a = w0 tau, b = zeta a / (1 + zeta)),
    checked against finite differences; and RCR rank for the unfloored dual-harmonic inflow.
 3. Inflow floor: how many samples the 0.05 floor of the dual-harmonic inflow changes.
-4. Optimizer bounds: whether any accepted inverse fit reached the ln R, ln C clipping bounds of +-4.
+4. Optimizer bounds: whether any inverse fit reached the L-BFGS-B bounds of +-4 on ln R and ln C.
 Writes generated/phase_projection_and_rank.json.
 """
 from __future__ import annotations

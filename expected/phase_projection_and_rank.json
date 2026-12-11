@@ -53,7 +53,7 @@
     "samples_floored": 6
   },
   "optimizer_bounds": {
-    "max_abs_log_R_or_C_at_solution": 0.9721,
+    "max_abs_log_R_or_C_at_solution": 0.972,
     "bound": 4.0,
     "any_solution_at_bound": false
   }

@@ -17,12 +17,14 @@ python3 check_expected.py                       # reruns both and compares every
 - Exact periodic steady-state two-element and three-element (RCR) Windkessel solutions for four periodic inflow
   waveforms, each normalized to unit stroke volume over the 0.8 s beat (mean flow 1.25).
 - Jacobian singular values and directional sensitivity under calibrated, DC-removed (at tau = 1.2 s) and
-  AC-standardized pressure; the 35-point sweep over x = tau / T_beat in [0.05, 20] and the high-x log-log slopes.
+  AC-standardized pressure; the 35-point sweep over x = tau / T_beat in [0.05, 20], the high-x log-log slopes and
+  the local slope inside the in-vivo band x = 0.8-2.5.
 - RCR Jacobian rank with known phase and with a nuisance cyclic phase (augmented rank and parameter rank).
 - Unknown-phase sensitivity (phase direction projected out) for the four inflows, its high-x slope and the
   closed-form retained fraction rho; the analytic RCR determinant checked against finite differences; the effect of
-  the 0.05 floor of the dual-harmonic inflow; and whether any inverse fit reached the clipping range.
-- Direct inverse fits in (ln R, ln C) with BFGS (gradient tolerance 1e-6, 120 iterations, 24 initializations; ln R and ln C clipped to [-4, 4] inside the objective),
+  the 0.05 floor of the dual-harmonic inflow; and whether any inverse fit reached the optimizer bounds.
+- Direct inverse fits in (ln R, ln C) with bound-constrained L-BFGS-B (ln R, ln C in [-4, 4]; projected-gradient
+  tolerance 1e-6, 120 iterations, 24 initializations; unclipped objective),
   noise-free, at fixed 25 dB, and over 24-draw SNR sweeps from 10 to 40 dB with pre- and post-normalization noise.
 
 ## Figures
