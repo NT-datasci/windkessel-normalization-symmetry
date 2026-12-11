@@ -1,0 +1,60 @@
+{
+  "unknown_phase": {
+    "half_sine": {
+      "F_lntau_known_phase_x1p5": 1.3009,
+      "F_lntau_unknown_phase_x1p5": 0.2543,
+      "slope_known_phase": -1.9979,
+      "retained_fraction_x20": 0.1949,
+      "retained_fraction_limit": 0.1946,
+      "slope_unknown_phase": -1.9982
+    },
+    "asymmetric": {
+      "F_lntau_known_phase_x1p5": 1.2532,
+      "F_lntau_unknown_phase_x1p5": 0.3533,
+      "slope_known_phase": -1.998,
+      "retained_fraction_x20": 0.2813,
+      "retained_fraction_limit": 0.2809,
+      "slope_unknown_phase": -1.9982
+    },
+    "dual_harmonic": {
+      "F_lntau_known_phase_x1p5": 1.3469,
+      "F_lntau_unknown_phase_x1p5": 0.1495,
+      "slope_known_phase": -1.9979,
+      "retained_fraction_x20": 0.1106,
+      "retained_fraction_limit": 0.1105,
+      "slope_unknown_phase": -1.9983
+    },
+    "dual_harmonic_unfloored": {
+      "F_lntau_known_phase_x1p5": 1.3467,
+      "F_lntau_unknown_phase_x1p5": 0.1498,
+      "slope_known_phase": -1.9979,
+      "retained_fraction_x20": 0.1109,
+      "retained_fraction_limit": 0.1108,
+      "slope_unknown_phase": -1.9983
+    },
+    "single_sinusoid": {
+      "F_lntau_known_phase_x1p5": 1.4085,
+      "F_lntau_unknown_phase_x1p5": 8.49e-18,
+      "slope_known_phase": -1.9979,
+      "retained_fraction_x20": 4.82e-14,
+      "retained_fraction_limit": 0.0,
+      "max_unknown_phase_over_sweep": 8.87e-16
+    }
+  },
+  "rcr_analytic": {
+    "det_formula_median_rel_dev": 5.15e-10,
+    "det_formula_max_rel_dev": 1.54e-07,
+    "transfer_ratio_identity_dev": 5.55e-17,
+    "unfloored_dual_rank_fixed_phase": 2,
+    "unfloored_dual_param_rank_free_phase": 2
+  },
+  "inflow_floor": {
+    "unfloored_min": 0.02942,
+    "samples_floored": 6
+  },
+  "optimizer_bounds": {
+    "max_abs_log_R_or_C_at_solution": 0.9721,
+    "bound": 4.0,
+    "any_solution_at_bound": false
+  }
+}

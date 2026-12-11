@@ -85,7 +85,7 @@ def make_inflow(kind: str) -> np.ndarray:
     elif kind == "dual_harmonic":
         w0 = 2.0 * np.pi / T_BEAT
         q = 1.0 + 0.70 * np.sin(w0 * t_grid) + 0.35 * np.sin(2.0 * w0 * t_grid + 0.4)
-        q = np.maximum(q, 0.05)
+        q = np.maximum(q, 0.05)  # floor keeps inflow positive; changes 6 of 128 samples (unfloored min 0.029)
     elif kind == "single_sinusoid":
         w0 = 2.0 * np.pi / T_BEAT
         q = 1.0 + 0.80 * np.sin(w0 * t_grid)
@@ -226,6 +226,8 @@ def asymptotic_scaling_benchmark() -> dict:
     return out
 
 
+# Unconstrained BFGS; ln R and ln C are clipped to [-4, 4] inside the objective (not a bound-constrained method).
+# No accepted solution approaches the clipping range (see scripts/phase_projection_and_rank.py).
 def _run_bfgs_single(y_target: np.ndarray, lr0: float, lc0: float, mode: str) -> tuple[float, float, float, bool, list[tuple[float, float]]]:
     hist = [(float(lr0), float(lc0))]
 
@@ -450,7 +452,7 @@ def make_fig1(traj_res: dict, asym_res: dict) -> None:
     labels = [
         "PINN $\\ln\\tau$ vs. SVR (raw within-pt, $N=55$)",
         "PINN $\\ln\\tau$ vs. SVR (controlled MAP, HR)",
-        "Arterial $\\tau$ vs. SVR (invasive ceiling)",
+        "Arterial $\\tau$ vs. SVR (arterial-fitted reference)",
         "Arterial $\\tau$ vs. age (ctrl SBP, DBP, $T$; $N=331$)",
     ]
     est = [0.175, 0.004, 0.143, -0.005]
@@ -543,7 +545,7 @@ def make_fig2_hemo_controls() -> None:
     ax = axes[1]
     ax.grid(axis="y", color=C_GRID, linewidth=0.48, zorder=0)
     ax.set_axisbelow(True)
-    groups = ["CO trend $r$\n(5 seeds, $N=82$)", "SVR trend $r$\n(5 seeds, $N=82$)", "Compliance $\\rho$\n(4 seeds, $N=83$)"]
+    groups = ["CO trend $r$\n(5 seeds, $N=82$)", "SVR trend $r$\n(5 seeds, $N=30$)", "Compliance proxy $\\rho$\n(4 seeds, $N=83$)"]
     x = np.arange(len(groups))
     w = 0.25
     phys_means = [np.mean(phys_co_r), np.mean(phys_svr_r), np.mean(phys_c_rho)]
@@ -566,7 +568,7 @@ def make_fig2_hemo_controls() -> None:
     ax.set_xticklabels(groups, fontsize=7.8)
     ax.set_ylim(0.0, 0.74)
     ax.set_ylabel("Correlation (mean \u00b1 seed SD)")
-    ax.set_title("(b) Within-patient trends & compliance", loc="left", pad=6, fontweight="bold")
+    ax.set_title("(b) Within-patient trends & compliance proxy", loc="left", pad=6, fontweight="bold")
     ax.legend(frameon=True, facecolor="white", edgecolor="#CCCCCC", loc="upper left", ncol=2, fontsize=7.1, columnspacing=0.9, handlelength=1.4)
 
     fig.savefig(FIG_DIR / "fig2_hemo_controls.pdf", dpi=300)
