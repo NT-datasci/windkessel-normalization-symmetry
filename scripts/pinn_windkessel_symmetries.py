@@ -507,78 +507,69 @@ def make_fig1(traj_res: dict, asym_res: dict) -> None:
     plt.close(fig)
 
 
+HEMO3 = {"co_ape": {"physics": [27.4464, 28.4385, 27.2969, 27.4979, 28.1005],
+    "unstructured": [27.5412, 28.4612, 27.1376, 27.4567, 28.0713],
+    "nophys": [27.7554, 28.6849, 27.2215, 28.2709, 28.0873]}, "co_trend_r": {"physics": [0.2527, 0.2664, 0.2285, 0.229, 0.2545],
+    "unstructured": [0.2615, 0.2757, 0.2332, 0.2397, 0.2405],
+    "nophys": [0.2595, 0.2831, 0.2504, 0.2702, 0.2534]}, "svr_trend_r": {"physics": [0.3066, 0.2769, 0.3097, 0.3321, 0.3371],
+    "unstructured": [0.3408, 0.2899, 0.3212, 0.3363, 0.324],
+    "nophys": [0.3453, 0.303, 0.341, 0.2849, 0.329]}, "sv_trend_r": {"physics": [0.3533, 0.3699, 0.3289, 0.3419, 0.34],
+    "unstructured": [0.3582, 0.3722, 0.3294, 0.3442, 0.3278],
+    "nophys": [0.3665, 0.37, 0.3487, 0.3362, 0.3513]}, "sv_between_patient_rho": {"physics": [0.562, 0.461, 0.592, 0.567, 0.549],
+    "unstructured": [0.56, 0.495, 0.614, 0.587, 0.599],
+    "nophys": [0.532, 0.461, 0.574, 0.518, 0.535]}, "proxy": {"co_trend_r": [0.41, 0.386, 0.398, 0.41, 0.377],
+    "svr_trend_r": [0.13, 0.139, 0.153, 0.146, 0.129]}}  # per-seed development-validation values (seeds 42, 7, 13, 3, 5)
+
+
 def make_fig2_hemo_controls() -> None:
-    """Minimal Academic asymmetric 1x2 Physics vs. Black-box vs. Proxy (6.50 x 2.80 in)."""
-    phys_co_err = [27.4, 28.4, 27.3, 27.5, 28.1]
-    bb_co_err = [27.5, 28.5, 27.1, 27.5, 28.1]
-    phys_co_r = [0.253, 0.266, 0.229, 0.229, 0.255]
-    bb_co_r = [0.262, 0.276, 0.233, 0.240, 0.241]
-    proxy_co_r = [0.410, 0.386, 0.398, 0.410, 0.377]
-    phys_svr_r = [0.307, 0.277, 0.310, 0.332, 0.337]
-    bb_svr_r = [0.341, 0.290, 0.321, 0.336, 0.324]
-    proxy_svr_r = [0.130, 0.139, 0.153, 0.146, 0.129]
-    phys_c_rho = [0.518, 0.568, 0.377, 0.621]
-    bb_c_rho = [0.527, 0.554, 0.396, 0.614]
-
-    fig, axes = plt.subplots(
-        1, 2, figsize=(6.50, 2.80),
-        gridspec_kw={"width_ratios": [0.76, 1.24]},
-        constrained_layout=True,
-    )
+    """Three-head hemodynamic comparison (6.50 x 2.80 in): (a) per-seed CO error, (b) trends and SV agreement."""
+    H = HEMO3
+    heads = [("physics", "Physics-structured", C_NAVY, ""), ("unstructured", "Unstructured", C_TEAL, "//"),
+             ("nophys", "Physics-free backbone", C_PLUM, "..")]
+    fig, axes = plt.subplots(1, 2, figsize=(6.50, 2.80), gridspec_kw={"width_ratios": [0.80, 1.20]},
+                             constrained_layout=True)
     rng = np.random.default_rng(7)
-
-    # Panel (a)
     ax = axes[0]
     ax.grid(axis="y", color=C_GRID, linewidth=0.48, zorder=0)
     ax.set_axisbelow(True)
-    cats = ["Physics\n(Windkessel)", "Black-box\n(Equal MLP)"]
-    arrs = [phys_co_err, bb_co_err]
-    cols = [C_NAVY, C_TEAL]
-    hatches = ["", "//"]
-    for i, (arr, col, ht) in enumerate(zip(arrs, cols, hatches)):
+    for i, (h, lab, col, ht) in enumerate(heads):
+        arr = H["co_ape"][h]
         mu, sd = float(np.mean(arr)), float(np.std(arr, ddof=1))
-        ax.bar(i, mu, width=0.44, color=col, alpha=0.85, edgecolor="#111111", linewidth=0.65, hatch=ht, zorder=2)
+        ax.bar(i, mu, width=0.5, color=col, alpha=0.85, edgecolor="#111111", linewidth=0.65, hatch=ht, zorder=2)
         ax.errorbar(i, mu, yerr=sd, fmt="none", ecolor="#111111", elinewidth=1.2, capsize=3.8, zorder=4)
-        jit = rng.uniform(-0.09, 0.09, size=len(arr))
-        ax.scatter(np.full(len(arr), i) + jit, arr, color="#111111", edgecolors="white", linewidths=0.6, s=22, zorder=5)
-        ax.text(i, mu + sd + 0.45, f"{mu:.1f}% \u00b1 {sd:.1f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#111111")
-    ax.set_xticks([0, 1])
-    ax.set_xticklabels(cats, fontsize=7.9)
-    ax.set_xlim(-0.55, 1.55)
+        ax.scatter(i + rng.uniform(-0.1, 0.1, len(arr)), arr, color="#111111", edgecolors="white", linewidths=0.6,
+                   s=20, zorder=5)
+        ax.text(i, mu + sd + 0.35, f"{mu:.1f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
+    ax.set_xticks(range(3))
+    ax.set_xticklabels(["Physics-\nstructured", "Unstruc-\ntured", "Physics-free\nbackbone"], fontsize=7.6)
+    ax.set_xlim(-0.6, 2.6)
     ax.set_ylim(22.0, 31.4)
     ax.set_ylabel("CO absolute error (%, $N=82$)")
-    ax.set_title("(a) Five-seed CO error", loc="left", pad=6, fontweight="bold")
-
-    # Panel (b)
+    ax.set_title("(a) CO error, five seeds", loc="left", pad=6, fontweight="bold")
     ax = axes[1]
     ax.grid(axis="y", color=C_GRID, linewidth=0.48, zorder=0)
     ax.set_axisbelow(True)
-    groups = ["CO trend $r$\n(5 seeds, $N=82$)", "SVR trend $r$\n(5 seeds, $N=30$)", "Compliance proxy $\\rho$\n(4 seeds, $N=83$)"]
-    x = np.arange(len(groups))
-    w = 0.25
-    phys_means = [np.mean(phys_co_r), np.mean(phys_svr_r), np.mean(phys_c_rho)]
-    phys_sds = [np.std(phys_co_r, ddof=1), np.std(phys_svr_r, ddof=1), np.std(phys_c_rho, ddof=1)]
-    bb_means = [np.mean(bb_co_r), np.mean(bb_svr_r), np.mean(bb_c_rho)]
-    bb_sds = [np.std(bb_co_r, ddof=1), np.std(bb_svr_r, ddof=1), np.std(bb_c_rho, ddof=1)]
-    proxy_means = [np.mean(proxy_co_r), np.mean(proxy_svr_r)]
-    proxy_sds = [np.std(proxy_co_r, ddof=1), np.std(proxy_svr_r, ddof=1)]
-
-    b1 = ax.bar(x - w, phys_means, yerr=phys_sds, width=w, color=C_NAVY, alpha=0.90, edgecolor="#111111", lw=0.55, capsize=2.8, error_kw={"lw": 1.05, "ecolor": "#111111"}, label="Physics head", zorder=3)
-    b2 = ax.bar(x, bb_means, yerr=bb_sds, width=w, color=C_TEAL, alpha=0.88, edgecolor="#111111", lw=0.55, hatch="//", capsize=2.8, error_kw={"lw": 1.05, "ecolor": "#111111"}, label="Black-box head", zorder=3)
-    b3 = ax.bar(x[:2] + w, proxy_means, yerr=proxy_sds, width=w, color=C_OCHRE, alpha=0.90, edgecolor="#111111", lw=0.55, capsize=2.8, error_kw={"lw": 1.05, "ecolor": "#111111"}, label=r"Proxy $\ln(\mathrm{PP}\cdot\mathrm{HR})$", zorder=3)
-
-    for bars, sds in [(b1, phys_sds), (b2, bb_sds), (b3, proxy_sds)]:
-        for bar, sd in zip(bars, sds):
-            h = bar.get_height()
-            ax.text(bar.get_x() + bar.get_width() / 2, h + sd + 0.015, f"{h:.2f}", ha="center", va="bottom", fontsize=6.9, color="#222222")
-
+    eps = [("co_trend_r", "CO trend $r$\n($N=82$)"), ("svr_trend_r", "SVR trend $r$\n($N=30$)"),
+           ("sv_trend_r", "SV trend $r$\n($N=82$)"), ("sv_between_patient_rho", "SV between-\npatient $\\rho$ ($N=83$)")]
+    x = np.arange(len(eps))
+    w = 0.2
+    for k, (h, lab, col, ht) in enumerate(heads):
+        m = [np.mean(H[e][h]) for e, _ in eps]
+        sd = [np.std(H[e][h], ddof=1) for e, _ in eps]
+        ax.bar(x + (k - 1.5) * w, m, yerr=sd, width=w, color=col, alpha=0.88, edgecolor="#111111", lw=0.55, hatch=ht,
+               capsize=2.4, error_kw={"lw": 1.0, "ecolor": "#111111"}, label=lab, zorder=3)
+    pm = [np.mean(H["proxy"]["co_trend_r"]), np.mean(H["proxy"]["svr_trend_r"])]
+    ps = [np.std(H["proxy"]["co_trend_r"], ddof=1), np.std(H["proxy"]["svr_trend_r"], ddof=1)]
+    ax.bar(x[:2] + 1.5 * w, pm, yerr=ps, width=w, color=C_OCHRE, alpha=0.9, edgecolor="#111111", lw=0.55,
+           capsize=2.4, error_kw={"lw": 1.0, "ecolor": "#111111"}, label=r"Proxy $\ln(\mathrm{PP}\cdot\mathrm{HR})$",
+           zorder=3)
     ax.set_xticks(x)
-    ax.set_xticklabels(groups, fontsize=7.8)
-    ax.set_ylim(0.0, 0.74)
-    ax.set_ylabel("Correlation (mean \u00b1 seed SD)")
-    ax.set_title("(b) Within-patient trends & compliance proxy", loc="left", pad=6, fontweight="bold")
-    ax.legend(frameon=True, facecolor="white", edgecolor="#CCCCCC", loc="upper left", ncol=2, fontsize=7.1, columnspacing=0.9, handlelength=1.4)
-
+    ax.set_xticklabels([l for _, l in eps], fontsize=7.4)
+    ax.set_ylim(0.0, 0.80)
+    ax.set_ylabel("Correlation (mean $\\pm$ seed SD)")
+    ax.set_title("(b) Trends and between-patient SV", loc="left", pad=6, fontweight="bold")
+    ax.legend(frameon=True, facecolor="white", edgecolor="#CCCCCC", loc="upper left", ncol=2, fontsize=6.8,
+              columnspacing=0.8, handlelength=1.4)
     fig.savefig(FIG_DIR / "fig2_hemo_controls.pdf", dpi=300)
     plt.close(fig)
 
@@ -636,10 +627,10 @@ def make_fig2() -> None:
     ax = axes[1]
     pub_names = ["b/a", "c/a *", "Aging idx *", "Refl. idx", "Crest time *", "IPA *", "PWV-fit *"]
     pwdb_pwv = [0.334, 0.473, -0.293, 0.658, -0.335, 0.000, 0.836]
-    pwdb_age = [0.118, 0.432, -0.276, 0.224, -0.491, 0.369, 0.761]
-    real_age = [0.141, -0.185, 0.165, 0.201, 0.270, -0.138, -0.119]
-    real_lo = [0.033, -0.289, 0.058, 0.095, 0.166, -0.242, -0.221]
-    real_hi = [0.246, -0.079, 0.268, 0.303, 0.369, -0.031, -0.012]
+    pwdb_age = [0.118, 0.432, -0.276, 0.224, -0.491, 0.369, 0.636]   # simulator_mismatch_sensitivity.json (PWV-fit: held-out PWDB half)
+    real_age = [0.141, -0.185, 0.165, 0.201, 0.27, -0.138, -0.119]   # simulator_mismatch_sensitivity.json (PWV-fit: held-out PWDB half)
+    real_lo = [0.029, -0.285, 0.061, 0.096, 0.167, -0.241, -0.219]   # simulator_mismatch_sensitivity.json (PWV-fit: held-out PWDB half)
+    real_hi = [0.243, -0.077, 0.263, 0.301, 0.375, -0.04, -0.013]   # simulator_mismatch_sensitivity.json (PWV-fit: held-out PWDB half)
 
     y2 = np.arange(len(pub_names))[::-1]
     for idx_row, yi in enumerate(y2):
@@ -711,8 +702,8 @@ def main() -> None:
                 "archived aggregate output: gate0_tau_reference.txt (values embedded in this script)",
             ],
             "fig2_hemo_sources": [
+                "archived aggregate output: hemodynamic_three_head_summary_val.json (values embedded in this script)",
                 "archived aggregate output: hemodynamic_model_seeds_{42,7,13,3,5}.txt (values embedded in this script)",
-                "archived aggregate output: analysis_s{3,5,7,13}.log (values embedded in this script)",
             ],
             "fig3_reflection_sources": [
                 "archived aggregate output: validate_against_real_aix.txt (values embedded in this script)",
@@ -720,6 +711,7 @@ def main() -> None:
                 "archived aggregate output: falsify_published_indices.txt (values embedded in this script)",
                 "archived aggregate output: fit_index_on_pwv.txt (values embedded in this script)",
                 "archived aggregate output: transfer_pwv_index.txt (values embedded in this script)",
+                "archived aggregate output: simulator_mismatch_sensitivity.json (values embedded in this script)",
             ],
         },
         "fim_at_tau_1p2": {"calibrated": fim_cal, "dc_removed": fim_dc, "standardized": fim_std},

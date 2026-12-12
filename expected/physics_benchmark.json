@@ -6,15 +6,16 @@
       "archived aggregate output: gate0_tau_reference.txt (values embedded in this script)"
     ],
     "fig2_hemo_sources": [
-      "archived aggregate output: hemodynamic_model_seeds_{42,7,13,3,5}.txt (values embedded in this script)",
-      "archived aggregate output: analysis_s{3,5,7,13}.log (values embedded in this script)"
+      "archived aggregate output: hemodynamic_three_head_summary_val.json (values embedded in this script)",
+      "archived aggregate output: hemodynamic_model_seeds_{42,7,13,3,5}.txt (values embedded in this script)"
     ],
     "fig3_reflection_sources": [
       "archived aggregate output: validate_against_real_aix.txt (values embedded in this script)",
       "archived aggregate output: paired_bootstrap_stiffness.txt (values embedded in this script)",
       "archived aggregate output: falsify_published_indices.txt (values embedded in this script)",
       "archived aggregate output: fit_index_on_pwv.txt (values embedded in this script)",
-      "archived aggregate output: transfer_pwv_index.txt (values embedded in this script)"
+      "archived aggregate output: transfer_pwv_index.txt (values embedded in this script)",
+      "archived aggregate output: simulator_mismatch_sensitivity.json (values embedded in this script)"
     ]
   },
   "fim_at_tau_1p2": {
